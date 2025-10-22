@@ -1,0 +1,645 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <title>Gestion des Transactions - MyEcom</title>
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <style>
+    /* ======= RESET & BASE ======= */
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    html, body { height: 100%; }
+    body {
+      font-family: "Poppins", Inter, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial;
+      background: #f3f6f9;
+      color: #0f172a;
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+      line-height: 1.4;
+    }
+
+    /* ======= HEADER (as requested) ======= */
+    header {
+      background: linear-gradient(90deg,#d3ad5d,#c07b2f);
+      color: white;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 15px 40px;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.15);
+      position: sticky;
+      top: 0;
+      z-index: 50;
+    }
+    .header-title { display:flex; align-items:center; gap:12px; font-weight:700; font-size:1.2rem; color:#fff; }
+    .logo-3d { display:flex; align-items:center; gap:10px; }
+    .cart-3d { width:50px; height:50px; transition: transform 0.3s ease, filter 0.3s ease; filter: drop-shadow(0 4px 6px rgba(0,0,0,0.3)); }
+    .cart-3d:hover { transform: rotateY(25deg) rotateX(10deg) scale(1.12); filter: drop-shadow(0 6px 10px rgba(0,0,0,0.4)); }
+    .brand-text { font-size:1.6em; font-weight:700; background:linear-gradient(90deg,#00b4db,#10b981,#f59e0b); -webkit-background-clip:text; -webkit-text-fill-color:transparent; }
+    nav a { color: #e2e8f0; text-decoration:none; margin-left:20px; font-weight:500; transition: color 0.3s; }
+    nav a:hover { color:#60a5fa; cursor:pointer; }
+
+    /* ======= PAGE LAYOUT ======= */
+    .page { max-width:1250px; margin:28px auto; display:grid; grid-template-columns: 2fr 1fr; gap:28px; padding:0 16px; }
+    @media (max-width:980px) { .page { grid-template-columns: 1fr; } header { padding:12px 18px; } }
+
+    /* ======= PRODUCTS ======= */
+    .product-section { background:#fff; border-radius:12px; padding:18px; box-shadow:0 6px 24px rgba(2,6,23,0.06); }
+    .product-section h2 { margin-bottom:12px; color:#071133; }
+    .product-grid { display:grid; gap:16px; grid-template-columns: repeat(auto-fill,minmax(220px,1fr)); }
+    .product-card { background:#fbfdff; border-radius:10px; overflow:hidden; display:flex; flex-direction:column; border:1px solid rgba(2,6,23,0.04); transition: transform 180ms ease, box-shadow 180ms ease; }
+    .product-card:hover { transform: translateY(-6px); box-shadow: 0 18px 40px rgba(2,6,23,0.06); }
+    .product-card img { width:100%; height:140px; object-fit:cover; display:block; }
+    .product-info { padding:12px; display:flex; flex-direction:column; gap:8px; flex:1; }
+    .product-info h3 { font-size:15px; font-weight:700; color:#071133; }
+    .product-meta { display:flex; justify-content:space-between; align-items:center; gap:10px; font-size:14px; color:#334155; }
+    .price { font-weight:800; color:#0b84a5; }
+    .stock { font-size:13px; color:#6b7280; }
+    .buy-btn { margin-top:8px; background:#0b1220; color:#fff; border:none; padding:10px 12px; border-radius:10px; cursor:pointer; font-weight:700; align-self:flex-start; }
+
+    /* ======= SIDEBAR ======= */
+    .sidebar { background:#fff; border-radius:12px; padding:18px; box-shadow:0 6px 24px rgba(2,6,23,0.04); position:relative; }
+    .sidebar h2 { font-size:16px; margin-bottom:12px; color:#071133; text-align:center; }
+    label { display:block; margin-bottom:6px; color:#475569; font-size:13px; }
+    select, input[type=number], input[type=text] { width:100%; padding:10px 12px; border-radius:8px; border:1px solid #e6e9ef; background:#fbfdff; font-size:14px; outline:none; }
+
+    .client-profile { text-align:center; margin-bottom:12px; }
+    .avatar { width:88px; height:88px; border-radius:50%; overflow:hidden; margin:0 auto 10px; border:3px solid #d1e7dd; }
+    .avatar img { width:100%; height:100%; object-fit:cover; }
+    .client-name { font-weight:800; font-size:15px; color:#071133; }
+    .client-balance { margin-top:8px; background:#f1f5f9; padding:8px 10px; border-radius:8px; font-weight:700; color:#0b845a; display:inline-block; }
+
+    /* ======= CARD (REALISTIC) ======= */
+    .card-visual {
+      width:100%;
+      height:160px;
+      border-radius:14px;
+      color:white;
+      padding:16px;
+      box-shadow:0 12px 30px rgba(2,6,23,0.12);
+      display:flex;
+      flex-direction:column;
+      justify-content:space-between;
+      margin-bottom:12px;
+      background: linear-gradient(135deg,#0b84a5 0%, #10b981 60%);
+      position:relative;
+      overflow:hidden;
+      border:1px solid rgba(255,255,255,0.06);
+      transition: transform 180ms ease;
+    }
+    .card-visual .chip {
+      width:46px; height:34px; border-radius:6px;
+      background: linear-gradient(180deg,#ffd8a8,#f59e0b);
+      box-shadow: inset 0 -2px 6px rgba(0,0,0,0.05);
+      border:1px solid rgba(0,0,0,0.06);
+    }
+    .card-number { font-family: 'Courier New', monospace; font-size:20px; letter-spacing:3px; }
+    .card-holder { text-transform:uppercase; font-size:13px; font-weight:700; }
+    .card-meta { display:flex; justify-content:space-between; font-size:13px; opacity:0.95; }
+    .small-muted { font-size:12px; opacity:0.88; }
+
+    /* ======= ACTIONS & MESSAGES ======= */
+    .actions { display:flex; gap:8px; margin-top:8px; }
+    .btn { padding:10px 12px; border-radius:8px; border:none; cursor:pointer; font-weight:800; }
+    .btn-primary { background:#0b84a5; color:white; }
+    .btn-success { background:#10b981; color:white; }
+    .btn-danger { background:#ef4444; color:white; }
+    .btn-ghost { background:transparent; border:1px solid #e6e9ef; }
+
+    .result-box { margin-top:12px; padding:12px; border-radius:8px; border:1px solid rgba(16,185,129,0.12); background:#ecfdf5; color:#065f46; display:none; }
+
+    /* ======= JOURNAL ======= */
+    .transaction-log { margin-top:22px; background:#fff; border-radius:12px; padding:14px; box-shadow:0 10px 30px rgba(2,6,23,0.04); }
+    .log-item { display:flex; justify-content:space-between; padding:10px; border-radius:8px; border-left:6px solid #10b981; background:#fbfdff; margin-bottom:10px; align-items:center; gap:12px; }
+    .log-item.error { border-left-color:#ef4444; }
+    .badge { font-weight:800; padding:6px 8px; border-radius:8px; color:white; font-size:13px; }
+
+    footer { text-align:center; color:#64748b; font-size:13px; margin-top:28px; padding-bottom:28px; }
+
+    /* ======= MODAL ======= */
+    .overlay { position:fixed; inset:0; display:none; align-items:center; justify-content:center; background:rgba(2,6,23,0.45); z-index:120; }
+    .modal { background:#fff; padding:18px; border-radius:10px; max-width:520px; width:96%; box-shadow:0 10px 40px rgba(2,6,23,0.3); }
+
+    @media (max-width:560px) {
+      .card-visual { height:140px; padding:12px; }
+      .card-number { font-size:16px; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- HEADER -->
+  <header>
+    <div class="header-title">
+      <span class="logo-3d" aria-hidden="true">
+        <svg class="cart-3d" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+          <defs>
+            <linearGradient id="gradCart3D" x1="0" x2="1" y1="0" y2="1">
+              <stop offset="0%" stop-color="#00b4db"/>
+              <stop offset="50%" stop-color="#10b981"/>
+              <stop offset="100%" stop-color="#f59e0b"/>
+            </linearGradient>
+          </defs>
+          <path fill="url(#gradCart3D)" d="M22 54a4 4 0 1 1-4-4 4 4 0 0 1 4 4zm26 0a4 4 0 1 1-4-4 4 4 0 0 1 4 4zM12 10h6l6 26h24l6-16H22" stroke="#071133" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+      </span>
+      <span class="brand-text">MyEcom</span>
+    </div>
+
+    <nav>
+      <a onclick="document.querySelector('.page').scrollIntoView({behavior:'smooth'})">Tableau</a>
+      <a onclick="document.querySelector('.product-section').scrollIntoView({behavior:'smooth'})">Produits</a>
+      <a onclick="document.querySelector('.sidebar').scrollIntoView({behavior:'smooth'})">Clients</a>
+      <a onclick="document.getElementById('logArea').scrollIntoView({behavior:'smooth'})">Historique</a>
+    </nav>
+  </header>
+
+  <!-- MAIN PAGE -->
+  <main class="page" role="main">
+    <!-- PRODUCTS -->
+    <section class="product-section" aria-labelledby="prodTitle">
+      <h2 id="prodTitle">Catalogue Produits</h2>
+      <div class="product-grid" id="productList"></div>
+    </section>
+
+    <!-- SIDEBAR CLIENT -->
+    <aside class="sidebar" aria-labelledby="clientTitle">
+      <h2 id="clientTitle">Espace Client & Paiement</h2>
+
+      <label for="customerSelect">Sélectionner un client</label>
+      <select id="customerSelect" onchange="onCustomerChange()">
+        <option value="">-- Choisir un client --</option>
+      </select>
+
+      <div id="profileSection" class="client-profile" style="display:none;">
+        <div class="avatar"><img id="custAvatar" src="" alt="Avatar client" /></div>
+        <div class="client-name" id="custName">Nom</div>
+        <div class="client-balance" id="custBalance">0.00 €</div>
+      </div>
+
+      <div id="cardVisual" class="card-visual" style="display:none;" aria-label="Carte bancaire du client">
+        <div style="display:flex;justify-content:space-between;align-items:center">
+          <div class="chip" aria-hidden="true"></div>
+          <div style="font-weight:700; font-size:13px; opacity:0.95">VISA</div>
+        </div>
+        <div>
+          <div class="card-number" id="cardNumber">•••• •••• •••• ••••</div>
+        </div>
+        <div class="card-meta">
+          <div class="card-holder" id="cardHolder">NOM CLIENT</div>
+          <div class="small-muted" id="cardExpiry">MM/AA</div>
+        </div>
+      </div>
+
+      <div style="display:flex;gap:8px;align-items:center;margin-bottom:8px;">
+        <div style="flex:1;">
+          <label for="productSelect">Produit</label>
+          <select id="productSelect" onchange="onProductChange()"></select>
+        </div>
+        <div style="width:110px;">
+          <label for="quantity">Quantité</label>
+          <input id="quantity" type="number" min="1" value="1" oninput="updateOrderSummary()" />
+        </div>
+      </div>
+
+      <div id="orderSummary" class="order-summary" style="display:none;margin-bottom:8px;">
+        <strong>Produit :</strong> <span id="prodName">—</span><br />
+        <strong>Quantité :</strong> <span id="prodQty">1</span><br />
+        <strong>Total:</strong> <span id="prodTotal">0.00</span> €
+      </div>
+
+      <label for="bankPayment">Montant (paiement manuel / partiel)</label>
+      <input id="bankPayment" type="number" min="0.01" step="0.01" placeholder="0.00" />
+
+      <div style="display:flex;gap:8px;margin-top:8px;">
+        <button class="btn btn-primary" onclick="sendOrder()">🚀 Envoyer commande (carte client)</button>
+        <button class="btn btn-success" onclick="processBankPayment()">💳 Payer montant (carte)</button>
+      </div>
+
+      <div style="display:flex;gap:8px;margin-top:10px;align-items:center;">
+        <label style="display:flex;align-items:center;gap:8px;">
+          <input id="simulateError" type="checkbox" /> <span style="font-size:13px;color:#475569;">Simuler erreur (rollback)</span>
+        </label>
+        <button class="btn btn-ghost" style="margin-left:auto" onclick="openManageCard()">Gérer la carte</button>
+      </div>
+
+      <div id="resultBox" class="result-box" role="status" aria-live="polite" style="display:none"></div>
+    </aside>
+  </main>
+
+  <!-- JOURNAL -->
+  <section id="logArea" style="max-width:1250px;margin:18px auto;padding:0 16px;">
+    <div class="transaction-log" id="transactionLog">
+      <h2>📜 Journal des Transactions</h2>
+      <div style="display:flex;gap:8px;align-items:center;margin-bottom:12px;">
+        <label style="font-size:13px;color:#475569;">Filtrer</label>
+        <select id="filterStatus" style="padding:8px;border-radius:8px;border:1px solid #e6e9ef;" onchange="renderLog()">
+          <option value="ALL">Tous</option>
+          <option value="SUCCÈS">Succès</option>
+          <option value="ÉCHEC">Échec</option>
+          <option value="PAIEMENT">Paiement</option>
+        </select>
+        <input id="searchLog" placeholder="Rechercher client, produit, facture..." style="flex:1;padding:8px;border-radius:8px;border:1px solid #e6e9ef;margin-left:8px;" oninput="renderLog()" />
+        <button class="btn btn-ghost" style="margin-left:8px;" onclick="exportCSV()">Exporter CSV</button>
+      </div>
+
+      <div id="logList">
+        <p style="color:#94a3b8;text-align:center;">Aucune transaction pour le moment</p>
+      </div>
+    </div>
+  </section>
+
+  <footer>
+    © 2025 MyEcom — Démo paiement par carte (simulation)
+  </footer>
+
+  <!-- MODAL GESTION CARTE -->
+  <div class="overlay" id="overlay" aria-hidden="true">
+    <div class="modal" role="dialog" aria-modal="true">
+      <h3 style="margin-bottom:10px">Gérer la carte du client</h3>
+      <label class="small-muted">Numéro de carte (16 chiffres)</label>
+      <input id="manage_card_number" type="text" placeholder="1234 5678 9012 3456" />
+      <div style="display:flex;gap:8px;margin-top:8px;">
+        <div style="flex:1">
+          <label class="small-muted">Expiry (MM/AA)</label>
+          <input id="manage_card_expiry" type="text" placeholder="MM/AA" />
+        </div>
+        <div style="width:120px;">
+          <label class="small-muted">CVV</label>
+          <input id="manage_card_cvv" type="text" placeholder="123" />
+        </div>
+      </div>
+      <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:12px;">
+        <button class="btn btn-ghost" onclick="closeManageCard()">Annuler</button>
+        <button class="btn btn-primary" onclick="saveCard()">Enregistrer</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- SCRIPT -->
+  <script>
+    /* --------------------------
+       Données initiales
+       -------------------------- */
+    const products = [
+      { id:1, name:"Ordinateur HP EliteBook", price:1200.00, stock:5, img:"images/hh.png" },
+      { id:2, name:"iPhone 15 Pro", price:1400.00, stock:3, img:"images/iphon.jpg" },
+      { id:3, name:"Casque Sony WH-1000XM5", price:300.00, stock:10, img:"images/OIP.jpg" },
+      { id:4, name:"Montre connectée Huawei", price:250.00, stock:6, img:"images/montr.jpg" }
+      
+    ];
+
+    const customers = {
+      1:{ id:1, name:"Coulibaly", balance:2000.00, avatar:"images/im5.webp", card:{ number:"1234567812345678", expiry:"12/26", cvv:"123" } },
+      2:{ id:2, name:"Kyni 225", balance:1500000.00, avatar:"images/im1.jpg", card:{ number:"2345678923456789", expiry:"08/25", cvv:"456" } },
+      3:{ id:3, name:"Viviane", balance:1800.00, avatar:"images/e.jpg", card:{ number:"3456789034567890", expiry:"05/27", cvv:"789" } }
+    };
+
+    let selectedCustomer = null;
+    let selectedProduct = null;
+    let transactionHistory = [];
+    let transactionCounter = 0;
+
+    /* --------------------------
+       Références DOM
+       -------------------------- */
+    const productListDiv = document.getElementById('productList');
+    const productSelect = document.getElementById('productSelect');
+    const customerSelect = document.getElementById('customerSelect');
+    const profileSection = document.getElementById('profileSection');
+    const custAvatar = document.getElementById('custAvatar');
+    const custName = document.getElementById('custName');
+    const custBalance = document.getElementById('custBalance');
+    const cardVisual = document.getElementById('cardVisual');
+    const cardNumberEl = document.getElementById('cardNumber');
+    const cardHolderEl = document.getElementById('cardHolder');
+    const cardExpiryEl = document.getElementById('cardExpiry');
+    const quantityInput = document.getElementById('quantity');
+    const prodNameEl = document.getElementById('prodName');
+    const prodQtyEl = document.getElementById('prodQty');
+    const prodTotalEl = document.getElementById('prodTotal');
+    const orderSummary = document.getElementById('orderSummary');
+    const resultBox = document.getElementById('resultBox');
+    const logList = document.getElementById('logList');
+    const overlay = document.getElementById('overlay');
+
+    /* --------------------------
+       Utilitaires
+       -------------------------- */
+    function generateInvoiceId(){
+      const t = Date.now().toString(36).slice(-6).toUpperCase();
+      const r = Math.floor(Math.random()*9000+1000);
+      return `INV-${t}-${r}`;
+    }
+
+    function maskCard(num){
+      const s = String(num).replace(/\s+/g,'');
+      if(s.length < 4) return '•••• •••• •••• ••••';
+      return '•••• •••• •••• ' + s.slice(-4);
+    }
+
+    function showResult(type, title, details){
+      resultBox.style.display = 'block';
+      resultBox.style.background = type === 'error' ? '#fff1f2' : '#ecfdf5';
+      resultBox.style.color = type === 'error' ? '#7f1d1d' : '#065f46';
+      resultBox.style.border = type === 'error' ? '1px solid rgba(239,68,68,0.18)' : '1px solid rgba(16,185,129,0.12)';
+      resultBox.innerHTML = `<strong style="display:block;margin-bottom:6px">${title}</strong><div style="font-size:13px">${details}</div>`;
+      setTimeout(()=>{ resultBox.style.display = 'none'; }, 4500);
+    }
+
+    function addLog(status, customerName, productName, qty, total, invoiceId='—'){
+      const item = {
+        id: ++transactionCounter,
+        ts: new Date().toISOString(),
+        status,
+        customerName,
+        productName,
+        qty,
+        total: Math.round(total*100)/100,
+        invoiceId
+      };
+      transactionHistory.unshift(item);
+      renderLog();
+    }
+
+    function renderLog(){
+      const filter = document.getElementById('filterStatus').value;
+      const search = (document.getElementById('searchLog').value || '').trim().toLowerCase();
+      logList.innerHTML = '';
+      const filtered = transactionHistory.filter(it=>{
+        if(filter !== 'ALL' && it.status !== filter) return false;
+        if(search){
+          return it.customerName.toLowerCase().includes(search) || it.productName.toLowerCase().includes(search) || it.invoiceId.toLowerCase().includes(search);
+        }
+        return true;
+      });
+      if(filtered.length === 0){
+        logList.innerHTML = '<p style="color:#94a3b8;text-align:center;">Aucune transaction correspondante</p>';
+        return;
+      }
+      filtered.forEach(it=>{
+        const div = document.createElement('div');
+        div.className = 'log-item' + (it.status === 'ÉCHEC' ? ' error' : '');
+        div.innerHTML = `
+          <div style="flex:1">
+            <div style="font-weight:700">${it.customerName} — ${it.productName}</div>
+            <div style="color:#334155;font-size:13px;margin-top:6px">Quantité: ${it.qty} • ${new Date(it.ts).toLocaleString()}</div>
+          </div>
+          <div style="text-align:right;min-width:150px">
+            <div style="font-weight:800;color:${it.status==='SUCCÈS' ? '#059669' : (it.status==='PAIEMENT' ? '#0c4a6e' : '#b91c1c')}">${it.status}</div>
+            <div style="margin-top:8px;font-weight:700;color:#0b84a5">${it.total.toFixed(2)} €</div>
+            <div style="font-size:12px;color:#64748b;margin-top:8px">Facture: ${it.invoiceId}</div>
+          </div>
+        `;
+        logList.appendChild(div);
+      });
+    }
+
+    function exportCSV(){
+      if(transactionHistory.length === 0){ showResult('error','Aucun historique','Aucune transaction à exporter'); return; }
+      const rows = [
+        ['id','ts','status','customer','product','qty','total','invoiceId'],
+        ...transactionHistory.map(it => [it.id, it.ts, it.status, it.customerName, it.productName, it.qty, it.total, it.invoiceId])
+      ];
+      const csv = rows.map(r => r.map(cell => `"${String(cell).replace(/"/g,'""')}"`).join(',')).join('\n');
+      const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'transactions.csv';
+      a.click();
+      URL.revokeObjectURL(url);
+    }
+
+    /* --------------------------
+       Rendu produits & selects
+       -------------------------- */
+    function renderProductGrid(){
+      productListDiv.innerHTML = '';
+      products.forEach(p=>{
+        const card = document.createElement('article');
+        card.className = 'product-card';
+        card.innerHTML = `
+          <img src="${p.img}" alt="${p.name}" onerror="this.src='https://via.placeholder.com/400x250?text=${encodeURIComponent(p.name)}'">
+          <div class="product-info">
+            <h3>${p.name}</h3>
+            <div class="product-meta">
+              <div class="stock">Stock: ${p.stock}</div>
+              <div class="price">${p.price.toFixed(2)} €</div>
+            </div>
+            <div><button class="buy-btn" onclick="selectProductFromGrid(${p.id})">Acheter</button></div>
+          </div>
+        `;
+        productListDiv.appendChild(card);
+      });
+    }
+
+    function fillProductSelect(){
+      productSelect.innerHTML = '';
+      products.forEach(p=>{
+        const opt = document.createElement('option');
+        opt.value = p.id;
+        opt.textContent = `${p.name} — ${p.price.toFixed(2)} € — stock: ${p.stock}`;
+        productSelect.appendChild(opt);
+      });
+      selectedProduct = products[0];
+      productSelect.value = selectedProduct.id;
+      updateOrderSummary();
+    }
+
+    function fillCustomerSelect(){
+      customerSelect.innerHTML = '<option value="">-- Choisir un client --</option>';
+      Object.values(customers).forEach(c=>{
+        const opt = document.createElement('option');
+        opt.value = c.id;
+        opt.textContent = `${c.name} — Solde: ${c.balance.toFixed(2)} €`;
+        customerSelect.appendChild(opt);
+      });
+    }
+
+    /* --------------------------
+       Interaction client / carte
+       -------------------------- */
+    function selectProductFromGrid(id){
+      selectedProduct = products.find(p=>p.id===id);
+      productSelect.value = id;
+      updateOrderSummary();
+      document.querySelector('.sidebar').scrollIntoView({behavior:'smooth'});
+    }
+
+    function onCustomerChange(){
+      const id = Number(customerSelect.value);
+      if(!id){
+        selectedCustomer = null;
+        profileSection.style.display = 'none';
+        cardVisual.style.display = 'none';
+        orderSummary.style.display = 'none';
+        return;
+      }
+      selectedCustomer = customers[id];
+      profileSection.style.display = 'block';
+      custAvatar.src = selectedCustomer.avatar;
+      custName.textContent = selectedCustomer.name;
+      custBalance.textContent = selectedCustomer.balance.toFixed(2) + ' €';
+
+      cardVisual.style.display = 'flex';
+      cardNumberEl.textContent = maskCard(selectedCustomer.card.number);
+      cardHolderEl.textContent = selectedCustomer.name.toUpperCase();
+      cardExpiryEl.textContent = selectedCustomer.card.expiry;
+
+      updateOrderSummary();
+    }
+
+    function updateOrderSummary(){
+      if(!selectedProduct) return;
+      const qty = Math.max(1, Number(quantityInput.value) || 1);
+      orderSummary.style.display = 'block';
+      prodNameEl.textContent = selectedProduct.name;
+      prodQtyEl.textContent = qty;
+      prodTotalEl.textContent = (selectedProduct.price * qty).toFixed(2);
+    }
+
+    /* --------------------------
+       Paiements & commandes
+       -------------------------- */
+    function sendOrder(){
+      if(!selectedCustomer){ showResult('error','Aucun client sélectionné','Choisissez un client avant de lancer la commande.'); return; }
+      if(!selectedProduct){ showResult('error','Aucun produit sélectionné','Choisissez un produit.'); return; }
+      const qty = Math.max(1, Number(quantityInput.value) || 1);
+      const total = selectedProduct.price * qty;
+
+      if(qty > selectedProduct.stock){
+        showResult('error','Stock insuffisant',`Stock restant : ${selectedProduct.stock}`);
+        addLog('ÉCHEC', selectedCustomer.name, selectedProduct.name, qty, total, '—');
+        return;
+      }
+      if(total > selectedCustomer.balance){
+        showResult('error','Solde insuffisant',`Solde actuel : ${selectedCustomer.balance.toFixed(2)} €`);
+        addLog('ÉCHEC', selectedCustomer.name, selectedProduct.name, qty, total, '—');
+        return;
+      }
+      if(document.getElementById('simulateError').checked){
+        showResult('error','Échec de la transaction','Erreur simulée — rollback effectué (aucune modification).');
+        addLog('ÉCHEC', selectedCustomer.name, selectedProduct.name, qty, total, '—');
+        return;
+      }
+
+      // Appliquer débit + baisse stock
+      selectedCustomer.balance = Number((selectedCustomer.balance - total).toFixed(2));
+      selectedProduct.stock = Math.max(0, selectedProduct.stock - qty);
+      const invoiceId = generateInvoiceId();
+      showResult('success','Transaction réussie',`Facture ${invoiceId} — ${total.toFixed(2)} € débité de la carte se terminant par ${selectedCustomer.card.number.slice(-4)}.`);
+      addLog('SUCCÈS', selectedCustomer.name, selectedProduct.name, qty, total, invoiceId);
+
+      // MAJ UI
+      custBalance.textContent = selectedCustomer.balance.toFixed(2) + ' €';
+      renderProductGrid();
+      fillProductSelect();
+      updateOrderSummary();
+    }
+
+    function processBankPayment(){
+      if(!selectedCustomer){ showResult('error','Aucun client sélectionné','Choisissez un client avant de payer.'); return; }
+      const raw = Number(document.getElementById('bankPayment').value) || 0;
+      const amount = Math.round(raw*100)/100;
+      if(amount <= 0){ showResult('error','Montant invalide','Saisissez un montant > 0'); return; }
+      if(amount > selectedCustomer.balance){ showResult('error','Solde insuffisant',`Solde actuel : ${selectedCustomer.balance.toFixed(2)} €`); addLog('ÉCHEC', selectedCustomer.name, 'Paiement manuel', 1, amount, '—'); return; }
+      if(document.getElementById('simulateError').checked){
+        showResult('error','Échec du paiement','Erreur simulée — aucun débit effectué.'); addLog('ÉCHEC', selectedCustomer.name, 'Paiement manuel', 1, amount, '—'); return;
+      }
+      selectedCustomer.balance = Number((selectedCustomer.balance - amount).toFixed(2));
+      const invoiceId = generateInvoiceId();
+      showResult('success','Paiement effectué',`${amount.toFixed(2)} € débité de la carte se terminant par ${selectedCustomer.card.number.slice(-4)}.`);
+      addLog('PAIEMENT', selectedCustomer.name, 'Paiement manuel', 1, amount, invoiceId);
+      document.getElementById('bankPayment').value = '';
+      custBalance.textContent = selectedCustomer.balance.toFixed(2) + ' €';
+    }
+
+    /* --------------------------
+       Modal gestion carte
+       -------------------------- */
+    function openManageCard(){
+      if(!selectedCustomer){ showResult('error','Aucun client sélectionné','Sélectionnez un client pour gérer la carte'); return; }
+      document.getElementById('manage_card_number').value = formatCardNumber(selectedCustomer.card.number);
+      document.getElementById('manage_card_expiry').value = selectedCustomer.card.expiry;
+      document.getElementById('manage_card_cvv').value = selectedCustomer.card.cvv || '';
+      overlay.style.display = 'flex';
+      overlay.setAttribute('aria-hidden','false');
+    }
+    function closeManageCard(){ overlay.style.display = 'none'; overlay.setAttribute('aria-hidden','true'); }
+
+    function saveCard(){
+      const numRaw = document.getElementById('manage_card_number').value.replace(/\s+/g,'');
+      const expiry = document.getElementById('manage_card_expiry').value.trim();
+      const cvv = document.getElementById('manage_card_cvv').value.trim();
+      if(!/^\d{16}$/.test(numRaw)){ alert('Numéro de carte invalide (16 chiffres)'); return; }
+      if(!/^\d{2}\/\d{2}$/.test(expiry)){ alert('Format expiry invalide (MM/AA)'); return; }
+      if(!/^\d{3,4}$/.test(cvv)){ alert('CVV invalide'); return; }
+      selectedCustomer.card.number = numRaw;
+      selectedCustomer.card.expiry = expiry;
+      selectedCustomer.card.cvv = cvv;
+      onCustomerChange();
+      closeManageCard();
+      showResult('success','Carte mise à jour','Informations de la carte enregistrées (simulation).');
+    }
+
+    function formatCardNumber(num){
+      return String(num).replace(/\s+/g,'').replace(/(\d{4})(?=\d)/g,'$1 ').trim();
+    }
+
+    /* auto-format input in modal */
+    document.getElementById('manage_card_number').addEventListener('input', function(){
+      let v = this.value.replace(/\D/g,'').slice(0,16);
+      v = v.replace(/(\d{4})(?=\d)/g,'$1 ');
+      this.value = v;
+    });
+    document.getElementById('manage_card_expiry').addEventListener('input', function(){
+      let v = this.value.replace(/\D/g,'').slice(0,4);
+      if(v.length >= 3) v = v.slice(0,2) + '/' + v.slice(2);
+      this.value = v;
+    });
+
+    /* --------------------------
+       Init
+       -------------------------- */
+    function init(){
+      renderProductGrid();
+      fillProductSelect();
+      fillCustomerSelect();
+      // default selected product
+      selectedProduct = products[0];
+      // keyboard focus
+      customerSelect.focus();
+      renderLog();
+    }
+
+    // Expose functions for inline onclick
+    window.selectProductFromGrid = selectProductFromGrid;
+    window.onCustomerChange = onCustomerChange;
+    window.onProductChange = () => { selectedProduct = products.find(p=>p.id === Number(productSelect.value)); updateOrderSummary(); };
+    window.sendOrder = sendOrder;
+    window.processBankPayment = processBankPayment;
+    window.resetForm = function(){
+      customerSelect.value = '';
+      productSelect.value = products[0].id;
+      quantityInput.value = 1;
+      document.getElementById('bankPayment').value = '';
+      document.getElementById('simulateError').checked = false;
+      selectedCustomer = null;
+      selectedProduct = products[0];
+      profileSection.style.display = 'none';
+      cardVisual.style.display = 'none';
+      orderSummary.style.display = 'none';
+      resultBox.style.display = 'none';
+      renderProductGrid();
+      fillProductSelect();
+    };
+    window.openManageCard = openManageCard;
+    window.closeManageCard = closeManageCard;
+    window.saveCard = saveCard;
+    window.renderLog = renderLog;
+    window.exportCSV = exportCSV;
+
+    init();
+  </script>
+</body>
+</html>
